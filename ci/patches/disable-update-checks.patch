@@ -1,0 +1,27 @@
+Test builds only (applied by ci/prepare-build.py, never part of any feature's source):
+turns off Cherrygram's update checks. The automatic check at startup, the manual "check for
+updates" and the forced-minimum-version check all go through UpdateHelper.checkNewVersionAvailable,
+which now answers "no update" without asking the server, so these builds never offer to replace
+themselves with an official release. Regenerate with `git diff` if UpdateHelper changes.
+
+diff --git a/TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core/updater/UpdateHelper.java b/TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core/updater/UpdateHelper.java
+index 11b1d342..7eba3b00 100644
+--- a/TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core/updater/UpdateHelper.java
++++ b/TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core/updater/UpdateHelper.java
+@@ -311,7 +311,16 @@ public class UpdateHelper extends BaseRemoteHelper {
+         checkNewVersionAvailable(delegate, false);
+     }
+ 
++    /** Test builds: never look for Cherrygram updates (they would offer the official app over this one). */
++    private static final boolean UPDATE_CHECKS_DISABLED = true;
++
+     public void checkNewVersionAvailable(Delegate delegate, boolean updateAlways) {
++        if (UPDATE_CHECKS_DISABLED) {
++            // No request: answered as "no update", so an update found earlier is cleared too. A manual check
++            // shows this text instead of "your version is the latest".
++            delegate.onTLResponse(null, "Update checks are disabled in this test build.");
++            return;
++        }
+         this.updateAlways = updateAlways;
+         load(delegate);
+     }
